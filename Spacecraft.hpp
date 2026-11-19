@@ -31,6 +31,10 @@ class Spacecraft {
         double current_throttle; //0.0 to 1.0
         Vector3D thrust_direction; //Normalized direction vector
 
+        // Residual at or below this is an empty tank for both command and mass update.
+        static constexpr double fuel_empty_kg = 1.0e-3;
+        void shutdown_thruster();
+
     public:
         //Constructor
         Spacecraft(double dry_mass, double fuel_mass, double max_thrust, double min_throttle, double isp);

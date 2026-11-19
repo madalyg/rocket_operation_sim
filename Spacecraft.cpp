@@ -9,12 +9,24 @@
 #include "Spacecraft.hpp"
 #include <algorithm> // For std::clamp
 #include <iostream>
+#include <stdexcept>
 
 const double G0 = 9.80665; // Earth gravity constant in m/s^2
 
 Spacecraft::Spacecraft(double dry_mass, double initial_fuel, double max_thrust, double min_throttle, double isp)
     : dry_mass(dry_mass), fuel_mass(initial_fuel), max_thrust(max_thrust), min_throttle(min_throttle), isp(isp),
-      current_throttle(0.0), thrust_direction(Vector3D(0, 1, 0)) {}
+      current_throttle(0.0), thrust_direction(Vector3D(0, 1, 0)) {
+    if (!(dry_mass >= 0.0 && initial_fuel >= 0.0 && max_thrust >= 0.0 &&
+          isp > 0.0 && min_throttle >= 0.0 && min_throttle <= 1.0)) {
+        throw std::invalid_argument(
+            "Spacecraft requires non-negative mass and thrust, Isp > 0, and min throttle in [0, 1]");
+    }
+}
+
+void Spacecraft::shutdown_thruster() {
+    current_throttle = 0.0;
+    thrust_direction = Vector3D(0.0, 0.0, 0.0);
+}
 
 //Call setters
 void Spacecraft::set_state(const Vector3D& pos, const Vector3D& vel) {
@@ -25,9 +37,9 @@ void Spacecraft::set_state(const Vector3D& pos, const Vector3D& vel) {
 
 //Call flight commands
 void Spacecraft::command_thruster(double throttle_request, const Vector3D& direction_request) {
-    if (fuel_mass <= 1e-3) {
-        current_throttle = 0.0;
-        thrust_direction = Vector3D(0, 0, 0); //Conserve fuel if fuel mass is below 1 gram threshold by setting thrust to zero
+    if (fuel_mass <= fuel_empty_kg) {
+        fuel_mass = 0.0;
+        shutdown_thruster();
         return;
     }
 
@@ -46,8 +58,9 @@ Vector3D Spacecraft::calculate_thrust_force() const {
 }
 
 void Spacecraft::update_mass(double dt) {
-    if (fuel_mass <= 0.0) {
+    if (fuel_mass <= fuel_empty_kg) {
         fuel_mass = 0.0;
+        shutdown_thruster();
         return;
     }
 
@@ -57,8 +70,9 @@ void Spacecraft::update_mass(double dt) {
 
     fuel_mass -= mass_flow_rate * dt; // Subtract mass flow rate per timestep
 
-    if (fuel_mass < 0.0) {
+    if (fuel_mass <= fuel_empty_kg) {
         fuel_mass = 0.0;
+        shutdown_thruster();
         std::cout << "WARNING: Propellant exhaustion. Main engine cut-off (MECO) initiating." << std::endl;
     }
 }
