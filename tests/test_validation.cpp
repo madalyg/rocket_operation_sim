@@ -1,12 +1,14 @@
 /**
  * @file test_validation.cpp
- * @brief Compare RK4 trajectory to closed-form constant-gravity kinematics (throttle off).
+ * @brief Compare RK4 trajectory to closed-form constant gravity kinematics (throttle off).
+  * @author Madaly G
  */
 
 #define CATCH_CONFIG_MAIN
 #include "catch.hpp"
 
 #include <cmath>
+#include <stdexcept>
 
 #include "Environment.hpp"
 #include "Spacecraft.hpp"
@@ -23,8 +25,8 @@ void integrate_for_duration(Environment& env, Spacecraft& vehicle, double dt, do
 }
 
 Spacecraft make_inert_vehicle() {
-    // Dry mass only; no fuel burn when throttle is zero.
-    return Spacecraft(1000.0, 0.0, 1.0e6, 0.40, 283.0);
+    // Dry mass only, no fuel burn when throttle is zero.
+    return Spacecraft(1000.0, 0.0, 1.0e6, 0.40, 283.0, 0.0, 0.0);
 }
 
 }  // namespace
@@ -46,3 +48,13 @@ TEST_CASE("Projectile motion matches closed-form solution (RK4, throttle off)", 
     REQUIRE(std::abs(vehicle.get_position().y - expected_y) < 1e-6);
     REQUIRE(std::abs(vehicle.get_velocity().y - expected_vy) < 1e-6);
 }
+
+TEST_CASE("Non-physical vehicle parameters are rejected", "[validation][parameters]") {
+    REQUIRE_THROWS_AS(Spacecraft(1000.0, 10.0, 1000.0, 0.40, 0.0, 0.0, 0.0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Spacecraft(-1.0, 10.0, 1000.0, 0.40, 300.0, 0.0, 0.0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Spacecraft(1000.0, -1.0, 1000.0, 0.40, 300.0, 0.0, 0.0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Spacecraft(1000.0, 10.0, -1.0, 0.40, 300.0, 0.0, 0.0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Spacecraft(1000.0, 10.0, 1000.0, 1.5, 300.0, 0.0, 0.0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Spacecraft(1000.0, 10.0, 1000.0, -0.1, 300.0, 0.0, 0.0), std::invalid_argument);
+}
+
