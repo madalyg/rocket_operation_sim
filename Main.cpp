@@ -13,6 +13,7 @@
 #include "Vector3D.hpp"
 #include "Spacecraft.hpp"
 #include "Environment.hpp"
+#include <cmath>
 
 int main() {
     {/* std::cout << "========================================" << std::endl;
@@ -28,7 +29,7 @@ int main() {
 
     return 0; */}
 
-    std::cout << "==================State Properties Verification Active ======================" << std::endl;
+/*     std::cout << "==================State Properties Verification Active ======================" << std::endl;
     // Instantiate rocket based on Falcon 9 specifications: dry mass=25,600kg, fuel=15,000kg, max thrust=845,222N, min throttle=0.40, isp=283s
     Spacecraft rocket(25600.0, 15000.0, 845222.0, 0.40, 283.0);
 
@@ -95,5 +96,50 @@ int main() {
     std::cout << "------------------------------------------------------------" << std::endl;
     std::cout << "Impact Detected at T+ " << time << " seconds." << std::endl;
 
+    return 0; */
+
+
+    std::cout << "========================================" << std::endl;
+    std::cout << " RK4 + Atmospheric Drag Simulation      " << std::endl;
+    std::cout << "========================================" << std::endl;
+
+    Environment earth_env;
+
+    double radius = 1.85; // (m)  Falcon 9 radius
+    double area = M_PI * radius * radius; 
+    double dc = 0.85; // Drag coeff for Falcon 9
+
+    Spacecraft falcon9(25600.0, 15000.0, 845222.22, 0.40, 283.0, dc, area);
+
+    // Set initial position and velocity, 2500m up with 0 m/s velocity
+    falcon9.set_state(Vector3D(0.0, 2500.0, 0.0), Vector3D(0.0, 0.0, 0.0));
+    falcon9.command_thruster(0.0, Vector3D(0,1,0));
+
+    double time = 0.0;
+    double dt = 0.5;
+
+    // Print telemetry
+    std::cout << std::left << std::setw(8) << "Time(s)" 
+              << std::setw(15) << "Altitude(m)" 
+              << std::setw(15) << "Velocity(m/s)" 
+              << "Net Accel(m/s^2)" << std::endl;
+
+    while (falcon9.get_position().y > 0.0) {
+        std::cout << std::fixed << std::setprecision(2) << std::left
+                      << std::setw(8) << time 
+                      << std::setw(15) << falcon9.get_position().y 
+                      << std::setw(15) << falcon9.get_velocity().y 
+                      << falcon9.get_acceleration().y << std::endl;
+
+        earth_env.step_rk4(falcon9, dt);
+        time += dt;
+
+        if (time > 120.0) break;
+    }
+
+    std::cout << "------------------------------------------------------------" << std::endl;
+    std::cout << "Impact Detected at T+ " << time << " seconds." << std::endl;
+
     return 0;
+
 }

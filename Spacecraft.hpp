@@ -27,17 +27,20 @@ class Spacecraft {
         double min_throttle; //0.0 to 1.0 (percentage of max thrust)
         double isp; //(s) specific impulse, efficiency of the engine
 
+        double drag_coefficient; // Dimensionless
+        double cross_sectional_area; // (m^2)
+
         //Actuator state
         double current_throttle; //0.0 to 1.0
         Vector3D thrust_direction; //Normalized direction vector
 
-        // Residual at or below this is an empty tank for both command and mass update.
+        // Residual fuel at or below this is an empty tank for both command and mass updates
         static constexpr double fuel_empty_kg = 1.0e-3;
         void shutdown_thruster();
 
     public:
         //Constructor
-        Spacecraft(double dry_mass, double fuel_mass, double max_thrust, double min_throttle, double isp);
+        Spacecraft(double dry_mass, double fuel_mass, double max_thrust, double min_throttle, double isp, double dc, double area);
 
         //Getters
         Vector3D get_position() const { return position; }
@@ -45,6 +48,8 @@ class Spacecraft {
         Vector3D get_acceleration() const { return acceleration; }
         double get_total_mass() const { return dry_mass + fuel_mass; }
         double get_fuel_mass() const { return fuel_mass; }
+        double get_dc() const { return drag_coefficient; }
+        double get_area() const { return cross_sectional_area; }
 
         //Setters
         void set_state(const Vector3D& pos, const Vector3D& vel);

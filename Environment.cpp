@@ -6,18 +6,39 @@
  */
 
 #include "Environment.hpp"
+#include <cmath>
 
-Environment::Environment(const Vector3D& gravity) : gravity_vector(gravity) {}
+Environment::Environment(const Vector3D& gravity, double rho0, double h_scale) : gravity_vector(gravity), sea_level_density(rho0), scale_height(h_scale){}
+
+double Environment::get_air_density(double altitude) const {
+    return sea_level_density * std::exp(-altitude / scale_height);
+}
+
+Vector3D Environment::get_drag_force(const Spacecraft& vehicle, const Vector3D& pos, const Vector3D& vel) const {
+    double speed = vel.magnitude(); // Speed is the magnitude of the velocity vector
+    if (speed < 1.0e-6) { // Avoid division by zero for small speeds
+        return Vector3D(0.0, 0.0, 0.0); // Return zero force for small speeds
+    }
+
+    double rho = get_air_density(pos.y);
+    double drag_coeff = vehicle.get_dc();
+    double area = vehicle.get_area();
+
+    double drag_force = -0.5 * rho * speed * drag_coeff * area; // Drag force eq
+    return vel * drag_force;
+
+}
 
 Vector3D Environment::compute_acceleration(const Spacecraft& vehicle, const Vector3D& pos, const Vector3D& vel) const {
-    (void)pos;
-    (void)vel;
     // Total acceleration is the sum of the gravity vector and thrust force vector / mass, from f=ma
     double mass = vehicle.get_total_mass();
     if (mass <= 0.0) return gravity_vector;
 
     Vector3D thrust_force = vehicle.calculate_thrust_force();
-    return gravity_vector + (thrust_force * (1.0 / mass));
+    Vector3D drag_force = get_drag_force(vehicle, pos, vel);
+
+    Vector3D net_non_grav_force = thrust_force + drag_force;
+    return gravity_vector + (net_non_grav_force * (1.0 / mass));
 }
 
 void Environment::step_rk4(Spacecraft& vehicle, double dt) const {

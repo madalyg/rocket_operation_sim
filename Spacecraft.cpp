@@ -13,17 +13,18 @@
 
 const double G0 = 9.80665; // Earth gravity constant in m/s^2
 
-Spacecraft::Spacecraft(double dry_mass, double initial_fuel, double max_thrust, double min_throttle, double isp)
+Spacecraft::Spacecraft(double dry_mass, double initial_fuel, double max_thrust, double min_throttle, double isp, double cd, double area)
     : dry_mass(dry_mass), fuel_mass(initial_fuel), max_thrust(max_thrust), min_throttle(min_throttle), isp(isp),
-      current_throttle(0.0), thrust_direction(Vector3D(0, 1, 0)) {
+      current_throttle(0.0), thrust_direction(Vector3D(0, 1, 0)), drag_coefficient(cd), cross_sectional_area(area) {
     if (!(dry_mass >= 0.0 && initial_fuel >= 0.0 && max_thrust >= 0.0 &&
           isp > 0.0 && min_throttle >= 0.0 && min_throttle <= 1.0)) {
         throw std::invalid_argument(
-            "Spacecraft requires non-negative mass and thrust, Isp > 0, and min throttle in [0, 1]");
+            "Spacecraft requires mass, thrust, & Isp > 0, and min throttle in [0, 1]");
     }
 }
 
 void Spacecraft::shutdown_thruster() {
+    //Conserve fuel if fuel mass is below 1 gram threshold by setting thrust to zero
     current_throttle = 0.0;
     thrust_direction = Vector3D(0.0, 0.0, 0.0);
 }
